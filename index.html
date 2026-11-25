@@ -781,9 +781,13 @@ function hsLog(etape,lien,tentative){
 
 /* ===================== ANTI DOUBLE-SIGNATURE RÉSEAU ===================== */
 function hsCle(){
-  return (gv('societe')||'').toUpperCase().replace(/[^A-Z0-9]+/g,'_')+'_'+
-         (gv('nom')||'').toUpperCase().replace(/[^A-Z0-9]+/g,'_')+'_'+
-         (gv('prenom')||'').toUpperCase().replace(/[^A-Z0-9]+/g,'_')+'_'+
+  // Correctif 2026-11-25 (cas Hervé/Ecume) : societe/nom/prenom sont desormais trim() avant
+  // normalisation, comme cote serveur (log-heures-sup). Sans ce trim, un nom/prenom avec un
+  // espace de fin en base ("Hervé ") produisait une cle differente de celle calculee par le
+  // backend, ce qui cassait silencieusement le verrou anti-double-signature Reseau.
+  return (gv('societe')||'').trim().toUpperCase().replace(/[^A-Z0-9]+/g,'_')+'_'+
+         (gv('nom')||'').trim().toUpperCase().replace(/[^A-Z0-9]+/g,'_')+'_'+
+         (gv('prenom')||'').trim().toUpperCase().replace(/[^A-Z0-9]+/g,'_')+'_'+
          (gv('payY')||'')+'-'+('0'+(gv('payM')||'')).slice(-2);
 }
 function hsCheckReseau(){
