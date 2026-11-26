@@ -118,6 +118,7 @@ input[type=number]{-moz-appearance:textfield}
 .pdf-mode .inp,.pdf-mode .sel,.pdf-mode .mini,.pdf-mode .mon{border:0!important;background:transparent!important;-webkit-appearance:none;appearance:none;padding-left:0!important}
 .pdf-mode .clr,.pdf-mode .del,.pdf-mode .addline,.pdf-mode .ph,.pdf-mode .act-cell{display:none!important}
 .pdf-mode .col-act{width:0}
+.pdf-mode #collabEmailBlk{display:none!important}
 </style>
 </head>
 <body>
@@ -167,6 +168,13 @@ input[type=number]{-moz-appearance:textfield}
       </div>
     </div>
 
+    <div class="grid2" style="gap:14px;margin-top:10px" id="collabEmailBlk">
+      <div>
+        <label class="lbl" for="collabEmail">E-mail personnel (facultatif — pour être prévenu quand la demande sera validée)</label>
+        <input class="inp" id="collabEmail" type="email" placeholder="prenom.nom@exemple.fr">
+      </div>
+    </div>
+
     <div class="sep"></div>
 
     <div class="grid2" style="gap:14px;margin-bottom:6px">
@@ -212,6 +220,17 @@ input[type=number]{-moz-appearance:textfield}
       <tbody id="rows"></tbody>
     </table>
     </div>
+    <!-- Ajouté le 2026-11-25 : suggestions de motifs courants (liste indicative, saisie libre
+         conservée) pour limiter les fautes de frappe / corrections clavier sur ce champ. -->
+    <datalist id="motifs-hs">
+      <option value="Sur-activité">
+      <option value="Sous-effectif">
+      <option value="Remplacement">
+      <option value="Inventaire">
+      <option value="Formation">
+      <option value="Ouverture exceptionnelle">
+      <option value="Réunion">
+    </datalist>
     <div id="weekErr" class="weekerr"></div>
     <button class="btn btn-ol addline" id="btn-add" onclick="addRow()">＋ Ajouter une ligne</button>
 
@@ -391,7 +410,7 @@ function addRow(data){
   tr.innerHTML=
     '<td class="cell-num"><input class="inp r-s" type="number" min="1" max="53" placeholder="ex 24" value="'+(data.s||'')+'" oninput="onWeek('+id+')"></td>'+
     '<td class="cell-num"><input class="inp r-h" type="number" min="0" step="0.5" placeholder="0" value="'+(data.h!=null?data.h:'')+'" oninput="recalcLine('+id+')"></td>'+
-    '<td><input class="inp r-m" placeholder="ex : Sur-activité" value="'+escAttr(data.motif)+'"></td>'+
+    '<td><input class="inp r-m" list="motifs-hs" placeholder="ex : Sur-activité" value="'+escAttr(data.motif)+'"></td>'+
     '<td><div class="rh-cell" id="rh'+id+'"></div></td>'+
     '<td class="act-cell"><button class="del" onclick="delRow('+id+')" title="Supprimer">×</button></td>';
   ge('rows').appendChild(tr);
@@ -577,7 +596,7 @@ function applyMode(){
   doc.classList.toggle('gdo',gdo);
 
   var ro=(MODE!=='saisie');
-  ['nom','prenom','payY','ville'].forEach(function(i){ge(i).readOnly=ro});
+  ['nom','prenom','payY','ville','collabEmail'].forEach(function(i){ge(i).readOnly=ro});
   ['societe','payM'].forEach(function(i){ge(i).disabled=ro});
   ge('dateDoc').readOnly=ro;
   document.querySelectorAll('.r-s,.r-h,.r-m').forEach(function(e){e.readOnly=ro});
@@ -682,7 +701,8 @@ function collect(nextMode){
       hn:tr.querySelector('.r-hn').value,montant:tr.querySelector('.r-mt').value};
   });
   return {m:nextMode,soc:gv('societe'),nom:gv('nom'),prenom:gv('prenom'),payM:gv('payM'),payY:gv('payY'),
-    ville:gv('ville'),dateDoc:gv('dateDoc'),taux35:gv('taux35'),tempsHebdo:gv('tempsHebdo'),lignes:lignes,sig:sigStrokes,sigT:sigTime};
+    ville:gv('ville'),dateDoc:gv('dateDoc'),taux35:gv('taux35'),tempsHebdo:gv('tempsHebdo'),lignes:lignes,sig:sigStrokes,sigT:sigTime,
+    email:gv('collabEmail')};
 }
 function baseUrl(){return window.location.href.split('#')[0].split('?')[0]}
 function makeLink(p){return baseUrl()+'?s='+LZString.compressToEncodedURIComponent(JSON.stringify(p))}
@@ -876,6 +896,7 @@ function applyPayload(p){
   ge('nom').value=p.nom||'';ge('prenom').value=p.prenom||'';
   ge('payM').value=p.payM||'6';ge('payY').value=p.payY||'2026';
   ge('ville').value=p.ville||'';ge('dateDoc').value=p.dateDoc||'';
+  ge('collabEmail').value=p.email||'';
   ge('taux35').value=p.taux35||'';if(p.tempsHebdo)ge('tempsHebdo').value=p.tempsHebdo;
   (p.lignes||[]).forEach(function(l){var id=addRow(l);lineMontant(id);});
   if(p.sig){['sal','dir','reseau','direction'].forEach(function(k){sigStrokes[k]=p.sig[k]||[];renderSig(k);});}
