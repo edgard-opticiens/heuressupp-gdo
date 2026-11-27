@@ -638,6 +638,15 @@ function updButtons(){
   }else if(MODE==='dir'){
     ge('btn-back').style.display='';ge('btn-back').disabled=!hasSig('direction');
   }
+  // Si un envoi est deja verrouille (_sendLock), updButtons() est parfois rappele ensuite
+  // (ex: on ajoute une ligne, ou on retouche une signature) et remettrait sinon le bouton
+  // actif a disabled=false, annulant le verrou anti double-envoi : on le reverrouille ici.
+  if(typeof _sendLock!=='undefined' && _sendLock){
+    ['btn-reseau','btn-rh','btn-dir','btn-back'].forEach(function(i){
+      var el=ge(i);
+      if(el && el.style.display!=='none'){el.disabled=true;}
+    });
+  }
   var b=ge('banner');
   b.className='banner'+(MODE==='rh1'||MODE==='rh2'?' rh':MODE==='dir'?' dir':MODE==='reseau'?' reseau':'');
   ge('banner-txt').innerHTML={
@@ -829,10 +838,28 @@ function hsMarkSigneReseau(){
     body:JSON.stringify({action:'signer',cle:hsCle(),nom:gv('nom'),prenom:gv('prenom')})}).catch(function(){});
 }
 
+/* ===================== ANTI DOUBLE-ENVOI (verrouillage bouton) ===================== */
+// Un seul bouton d'envoi est visible a la fois (selon MODE), et son clic declenche un
+// envoi de mail automatique (envoyerMailHS) + une ligne de suivi (hsLog). Sans verrou,
+// un double-clic ou un double-tap (frequent sur mobile pendant que "Creation du lien..."
+// s'affiche) peut declencher deux envois paralleles -- donc deux mails identiques au
+// meme destinataire, avec potentiellement deux liens differents. Comme shortLink()
+// retombe toujours sur un lien local en cas d'echec reseau (jamais de blocage silencieux),
+// il n'y a pas besoin de deverrouiller en cas d'erreur : le modal affiche de toute facon
+// un repli manuel (mailto / copier le lien) qui ne necessite pas de recliquer ce bouton.
+var _sendLock=false;
+function _lockSendBtn(id){
+  _sendLock=true;
+  var b=ge(id);
+  if(b){b.disabled=true;b.style.opacity='.55';b.style.cursor='not-allowed';}
+}
+
 function sendToReseau(){
+  if(_sendLock)return;
   var miss=validateSheet();
   if(miss.length){showFormErr(miss);return;}
   showFormErr([]);
+  _lockSendBtn('btn-reseau');
   toast('Création du lien…');
   shortLink(collect('reseau'),function(link){
     hsLog('reseau',link);
@@ -841,14 +868,16 @@ function sendToReseau(){
   });
 }
 function sendToRH(){
+  if(_sendLock)return;
   if(MODE==='saisie'){
     var miss=validateSheet();
     if(miss.length){showFormErr(miss);return;}
     showFormErr([]);
   }else if(MODE==='reseau'){
     if(!hasSig('reseau')){toast('Signature du Directeur Réseau requise');return}
-    hsMarkSigneReseau();
   }
+  _lockSendBtn('btn-rh');
+  if(MODE==='reseau'){hsMarkSigneReseau();}
   toast('Création du lien…');
   shortLink(collect('rh1'),function(link){
     hsLog('rh1',link);
@@ -857,7 +886,9 @@ function sendToRH(){
   });
 }
 function sendToDir(){
+  if(_sendLock)return;
   if(!gv('taux35')){toast('Renseignez le taux horaire 35H');return}
+  _lockSendBtn('btn-dir');
   toast('Création du lien…');
   shortLink(collect('dir'),function(link){
     hsLog('dir',link);
@@ -866,7 +897,9 @@ function sendToDir(){
   });
 }
 function sendBackRH(){
+  if(_sendLock)return;
   if(!hasSig('direction')){toast('Signature de la Direction requise');return}
+  _lockSendBtn('btn-back');
   toast('Création du lien…');
   shortLink(collect('rh2'),function(link){
     hsLog('rh2',link);
